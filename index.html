@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Generator Bukti Transaksi</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- Library html2canvas untuk konversi dokumen ke JPG resolusi tinggi -->
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+      defer
+    ></script>
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Generator Bukti Transaksi</h1>
+      <p>Nota Kontan &bull; Bukti Kas Keluar &bull; Faktur</p>
+    </header>
+
+    <main class="app-container">
+      <!-- STEP 1: PILIH KATEGORI DOKUMEN -->
+      <section class="card">
+        <h2 class="section-title">1. Pilih Kategori Dokumen</h2>
+        <div class="doc-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-doc="nota">
+            Nota Kontan
+          </button>
+          <button type="button" class="tab-btn" data-doc="bkk">
+            Bukti Kas Keluar
+          </button>
+          <button type="button" class="tab-btn" data-doc="faktur">
+            Faktur
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: FORM INPUT DINAMIS -->
+      <section class="card">
+        <h2 class="section-title">2. Lengkapi Data Transaksi</h2>
+        <form id="transactionForm" novalidate>
+          <!-- Identitas Penerbit (Dinamis untuk semua dokumen) -->
+          <fieldset class="form-group-box">
+            <legend>Identitas Perusahaan / Penerbit</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="logoUploadInput"
+                  >Upload Logo Usaha (Aktif Selama Sesi Browser)</label
+                >
+                <input
+                  type="file"
+                  id="logoUploadInput"
+                  accept="image/png, image/jpeg, image/webp"
+                />
+                <div id="logoSessionStatus" class="logo-status-row hidden">
+                  <span id="logoFileNameText">Logo aktif untuk sesi ini</span>
+                  <button
+                    type="button"
+                    id="clearSessionLogoBtn"
+                    class="btn-remove-row"
+                  >
+                    Hapus Logo
+                  </button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="issuerName">Nama Usaha / Perusahaan *</label>
+                <input
+                  type="text"
+                  id="issuerName"
+                  placeholder="Contoh: PT Sumber Niaga Sentosa"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="issuerAddress">Alamat *</label>
+                <input
+                  type="text"
+                  id="issuerAddress"
+                  placeholder="Contoh: Jl. Merdeka Timur No. 18"
+                  required
+                />
+              </div>
+              <div class="field field-faktur-only hidden">
+                <label for="issuerPhone">Telepon</label>
+                <input
+                  type="text"
+                  id="issuerPhone"
+                  placeholder="(021) 5566 7788"
+                />
+              </div>
+              <div class="field field-faktur-only hidden">
+                <label for="issuerFax">Fax</label>
+                <input
+                  type="text"
+                  id="issuerFax"
+                  placeholder="(021) 5566 7799"
+                />
+              </div>
+              <div class="field field-faktur-only hidden">
+                <label for="issuerEmail">Email</label>
+                <input
+                  type="email"
+                  id="issuerEmail"
+                  placeholder="sales@perusahaan.co.id"
+                />
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Informasi Nomor & Tanggal Dokumen -->
+          <fieldset class="form-group-box">
+            <legend>Informasi Dokumen</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="docNumber" id="docNumberLabel">Nomor Nota *</label>
+                <input
+                  type="text"
+                  id="docNumber"
+                  placeholder="NK-001"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="docDate">Tanggal *</label>
+                <input type="date" id="docDate" required />
+              </div>
+              <div class="field" id="counterpartyGroup">
+                <label for="counterpartyName" id="counterpartyLabel"
+                  >Kepada / Pembeli</label
+                >
+                <input
+                  type="text"
+                  id="counterpartyName"
+                  placeholder="Nama Pelanggan / Bagian Penerima"
+                />
+              </div>
+              <div class="field field-faktur-only hidden">
+                <label for="buyerAddress">Alamat Pembeli</label>
+                <input
+                  type="text"
+                  id="buyerAddress"
+                  placeholder="Jl. Ahmad Yani No. 45"
+                />
+              </div>
+              <div class="field field-faktur-only hidden">
+                <label for="buyerPhone">Telp Pembeli</label>
+                <input
+                  type="text"
+                  id="buyerPhone"
+                  placeholder="(021) 9988 7766"
+                />
+              </div>
+              <div class="field field-faktur-only hidden">
+                <label for="buyerEmail">Email Pembeli</label>
+                <input
+                  type="email"
+                  id="buyerEmail"
+                  placeholder="finance@pembeli.co.id"
+                />
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Keterangan Utama Khusus BKK -->
+          <fieldset class="form-group-box field-bkk-only hidden">
+            <legend>Uraian Pengeluaran Kas</legend>
+            <div class="field">
+              <label for="bkkMainDesc">Keterangan Utama *</label>
+              <input
+                type="text"
+                id="bkkMainDesc"
+                placeholder="Contoh: Pembayaran gaji karyawan bulan November dengan rincian:"
+              />
+            </div>
+          </fieldset>
+
+          <!-- Rincian Dinamis Multi-Baris -->
+          <fieldset class="form-group-box">
+            <legend id="itemsLegend">Rincian Barang / Jasa</legend>
+            <div id="dynamicRowsContainer" class="dynamic-rows"></div>
+            <button type="button" id="addRowBtn" class="btn-secondary">
+              + Tambah Baris
+            </button>
+          </fieldset>
+
+          <!-- Ringkasan & Diskon (Nota Kontan & Faktur) -->
+          <fieldset class="form-group-box" id="summaryInputGroup">
+            <legend>Potongan & Catatan</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="discountAmount">Diskon (Rp)</label>
+                <input
+                  type="text"
+                  id="discountAmount"
+                  inputmode="numeric"
+                  placeholder="0"
+                  value="0"
+                />
+              </div>
+              <div class="field">
+                <label for="docNotes">Catatan / Keterangan Bawah</label>
+                <textarea
+                  id="docNotes"
+                  rows="2"
+                  placeholder="Contoh: Barang yang sudah dibeli tidak dapat dikembalikan kecuali cacat produksi."
+                ></textarea>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Pengesahan / Tanda Tangan (Nota Kontan & BKK) -->
+          <fieldset class="form-group-box" id="signatoryGroup">
+            <legend>Otorisasi / Tanda Tangan</legend>
+            <div class="form-grid" id="signatoryFields"></div>
+          </fieldset>
+        </form>
+      </section>
+
+      <!-- STEP 3: LIVE PREVIEW KWITANSI & UNDUH JPG -->
+      <section class="card">
+        <div class="preview-header-bar">
+          <h2 class="section-title">3. Pratinjau Kwitansi</h2>
+          <span class="badge-ratio">Rasio Kwitansi HD</span>
+        </div>
+
+        <div class="preview-viewport" id="previewViewport">
+          <div class="preview-scale-wrapper" id="previewScaleWrapper">
+            <!-- Kanvas Dokumen Cetak Lebar 1000px -->
+            <div id="receiptCanvas" class="receipt-canvas"></div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="downloadJpgBtn" class="btn-primary">
+            Cetak &amp; Unduh JPG
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Custom Modal Notifikasi (Menggantikan alert bawaan browser) -->
+    <div
+      id="appModal"
+      class="modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="modal-box">
+        <h3 id="modalTitle">Informasi</h3>
+        <p id="modalMessage"></p>
+        <button type="button" id="modalCloseBtn" class="btn-primary">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </body>
+</html>
